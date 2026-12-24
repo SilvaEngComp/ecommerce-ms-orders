@@ -95,16 +95,21 @@ flowchart TB
 
 ## Order flow
 
+The numbered steps show order creation followed by a successful payment callback. After saving a new order, the service generates a payment key locally. A failed payment callback instead updates the order to `PAYMENT_ERROR` and saves it without publishing a paid-order event.
+
 ```mermaid
 flowchart LR
-    Client[Client application] -->|REST| Orders[Orders service]
-    Payment[Payment provider] -->|Payment status callback| Orders
-    Orders -->|Validate customer| Clients[Clients service]
-    Orders -->|Validate products| Products[Products service]
-    Orders -->|Persist orders and items| PostgreSQL[(PostgreSQL)]
-    Orders -->|Enrich paid order| Clients
-    Orders -->|Enrich product details| Products
-    Orders -->|Publish paid order| Kafka[(Kafka)]
+    Client[Client application] -->|1. Create order| Orders[Orders service]
+    Orders -->|2. Validate customer| Clients[Clients service]
+    Orders -->|3. Validate products| Products[Products service]
+    Orders -->|4. Save order and items| PostgreSQL[(PostgreSQL)]
+    Payment[Payment provider] -->|5. Payment status callback| Orders
+    Orders -->|6. Find order by code and payment key| PostgreSQL
+    Orders -->|7. Retrieve customer data| Clients
+    Orders -->|8. Retrieve order items| PostgreSQL
+    Orders -->|9. Retrieve product details| Products
+    Orders -->|10. Publish paid order| Kafka[(Kafka)]
+    Orders -->|11. Save updated order| PostgreSQL
 ```
 
 ## API
