@@ -112,6 +112,59 @@ flowchart LR
     Orders -->|11. Save updated order| PostgreSQL
 ```
 
+### Service internals
+
+The REST controllers delegate to `OrderService`, which coordinates the order and payment use cases. The use cases use persistence ports implemented by `PostgresOrderRepository`; Spring Data JPA stores orders and items. Validation and paid-order enrichment call the Clients and Products services, while `PaymentPublisher` sends paid orders to Kafka.
+
+```mermaid
+flowchart TD
+    subgraph Consumers["E-commerce consumers"]
+        Consumer["E-commerce application"]
+        Payment["Payment callback"]
+    end
+
+    subgraph OrdersService["ecommerce-ms-orders"]
+        Controllers["Order and payment callback controllers"]
+        OrderService["OrderService"]
+        UseCases["Order and payment use cases"]
+        Ports["OrderOutputPort and OrderPaymentStatusPort"]
+        PersistenceAdapter["PostgresOrderRepository"]
+        SpringDataRepo["Order and item JPA repositories"]
+        Validation["ValidatorOrderManager"]
+        Enrichment["PopulateOrderDetails"]
+        FeignClients["Clients and Products Feign clients"]
+        Publisher["PaymentPublisher"]
+
+        Controllers -->|"dispatch requests"| OrderService
+        OrderService -->|"delegates"| UseCases
+        UseCases -->|"use persistence contracts"| Ports
+        PersistenceAdapter -.->|"implements ports"| Ports
+        PersistenceAdapter -->|"loads and saves orders and items"| SpringDataRepo
+        UseCases -->|"validate orders"| Validation
+        UseCases -->|"enrich paid orders"| Enrichment
+        Enrichment -->|"loads order items"| Ports
+        Validation --> FeignClients
+        Enrichment --> FeignClients
+        UseCases -->|"publish paid orders"| Publisher
+    end
+
+    OrderDatabase[("PostgreSQL order database")]
+    ExternalServices["Clients and Products services"]
+    Kafka["Kafka"]
+    Consumer -->|"HTTP REST"| Controllers
+    Payment -->|"payment status"| Controllers
+    SpringDataRepo -->|"persists orders and items"| OrderDatabase
+    FeignClients -->|"HTTP REST"| ExternalServices
+    Publisher -->|"paid-order event"| Kafka
+
+    classDef service fill:#FCF3CF,stroke:#D4AC0D,stroke-width:2px,color:#17202A
+    classDef database fill:#D5F5E3,stroke:#239B56,stroke-width:2px,color:#17202A
+    classDef consumer fill:#D6EAF8,stroke:#2471A3,stroke-width:2px,color:#17202A
+    class Consumer,Payment,ExternalServices,Kafka consumer
+    class Controllers,OrderService,UseCases,Ports,PersistenceAdapter,SpringDataRepo,Validation,Enrichment,FeignClients,Publisher service
+    class OrderDatabase database
+```
+
 ## API
 
 The service listens on port `8083` by default. Routes are relative to the server root:
