@@ -12,6 +12,87 @@ Order management microservice for the e-commerce application. This service owns 
 
 Payment requests currently generate a payment key in the service; the `BankClientManagerService` does not make an external bank request.
 
+## Platform architecture
+
+The diagram places the highlighted Orders service in the wider platform. Dashed connections show the intended downstream invoicing and shipping workflow, not functionality implemented in this repository.
+
+```mermaid
+flowchart TB
+    User["User"] --> Web["Web Application"]
+    User --> Mobile["Mobile Application"]
+    Bank["Bank / Payment Provider"]
+
+    subgraph Platform["Distributed Microservices Platform"]
+        subgraph ProductContext["Product Bounded Context"]
+            ProductAPI["Product Service<br/>Java / Spring Boot"]
+            ProductDB[("PostgreSQL<br/>Products")]
+            ProductAPI --> ProductDB
+        end
+
+        subgraph CustomerContext["Customer Bounded Context"]
+            CustomerAPI["Customer Service<br/>Java / Spring Boot"]
+            CustomerDB[("PostgreSQL<br/>Customers")]
+            CustomerAPI --> CustomerDB
+        end
+
+        subgraph OrderContext["Order Bounded Context - this service"]
+            OrderAPI["ecommerce-ms-orders<br/>Order Service<br/>Java / Spring Boot"]
+            OrderDB[("PostgreSQL<br/>ecommerceorders")]
+            OrderAPI ==> OrderDB
+        end
+
+        subgraph BillingContext["Billing Bounded Context"]
+            BillingAPI["Billing Service"]
+            BillingDB[("PostgreSQL<br/>Invoices")]
+            BillingAPI --> BillingDB
+        end
+
+        subgraph LogisticsContext["Logistics Bounded Context"]
+            LogisticsAPI["Logistics Service"]
+            LogisticsDB[("PostgreSQL<br/>Shipments")]
+            LogisticsAPI --> LogisticsDB
+        end
+
+        subgraph Kafka["Apache Kafka"]
+            PaidTopic["ecommerce.payed-orders"]
+            InvoicedTopic["Invoiced event"]
+            ShippedTopic["Shipped event"]
+        end
+    end
+
+    Web -->|REST| ProductAPI
+    Web -->|REST| CustomerAPI
+    Web ==>|Create order| OrderAPI
+    Mobile -->|REST| ProductAPI
+    Mobile -->|REST| CustomerAPI
+    Mobile ==>|Create order| OrderAPI
+
+    Bank -->|Payment status callback| OrderAPI
+    OrderAPI ==>|Validate and retrieve customer| CustomerAPI
+    OrderAPI ==>|Validate and retrieve products| ProductAPI
+    OrderAPI ==>|Publish paid order| PaidTopic
+
+    PaidTopic -.->|Intended| BillingAPI
+    BillingAPI -.-> InvoicedTopic
+    InvoicedTopic -.-> OrderAPI
+    InvoicedTopic -.-> LogisticsAPI
+    LogisticsAPI -.-> ShippedTopic
+    ShippedTopic -.-> OrderAPI
+
+    classDef service fill:#D6EAF8,stroke:#2471A3,stroke-width:2px,color:#17202A
+    classDef database fill:#D5F5E3,stroke:#239B56,stroke-width:2px,color:#17202A
+    classDef event fill:#FCF3CF,stroke:#D4AC0D,stroke-width:2px,color:#17202A
+    classDef external fill:#FADBD8,stroke:#C0392B,stroke-width:2px,color:#17202A
+    classDef highlight fill:#F5B041,stroke:#AF601A,stroke-width:4px,color:#17202A
+
+    class ProductAPI,CustomerAPI,BillingAPI,LogisticsAPI service
+    class ProductDB,CustomerDB,BillingDB,LogisticsDB database
+    class PaidTopic,InvoicedTopic,ShippedTopic event
+    class Bank external
+    class OrderAPI,OrderDB highlight
+    style OrderContext fill:#FEF5E7,stroke:#AF601A,stroke-width:3px,color:#17202A
+```
+
 ## Order flow
 
 ```mermaid
