@@ -2,14 +2,11 @@ package online.eliabe.ecommerce.orders.domain.service;
 
 import lombok.RequiredArgsConstructor;
 import online.eliabe.ecommerce.orders.application.input.*;
-import online.eliabe.ecommerce.orders.application.output.OrderOutputPort;
-import online.eliabe.ecommerce.orders.domain.model.enums.PaymentType;
 import online.eliabe.ecommerce.orders.domain.useCase.CreateOrderUserCaseImpl;
 import online.eliabe.ecommerce.orders.domain.useCase.FindAllOrderUseCaseImpl;
 import online.eliabe.ecommerce.orders.domain.useCase.GetOrderUseCaseImpl;
 import online.eliabe.ecommerce.orders.infrastructure.adapter.persistence.entity.OrderEntity;
 import online.eliabe.ecommerce.orders.web.dto.AddNewPaymentDTO;
-import online.eliabe.ecommerce.orders.web.dto.OrderItemDTO;
 import online.eliabe.ecommerce.orders.web.dto.OrderRequestDTO;
 import online.eliabe.ecommerce.orders.web.dto.OrderResponseDTO;
 import org.springframework.stereotype.Service;

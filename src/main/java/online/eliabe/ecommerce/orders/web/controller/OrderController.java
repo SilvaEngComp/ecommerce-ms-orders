@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import online.eliabe.ecommerce.orders.application.input.IOrderService;
 import online.eliabe.ecommerce.orders.domain.mapper.OrderDetailMapper;
 import online.eliabe.ecommerce.orders.domain.model.publisher.representation.OrderDetailRepresentation;
-import online.eliabe.ecommerce.orders.infrastructure.exceptions.ItemNotFoundException;
 import online.eliabe.ecommerce.orders.web.dto.AddNewPaymentDTO;
 import online.eliabe.ecommerce.orders.web.dto.OrderRequestDTO;
 import online.eliabe.ecommerce.orders.web.dto.OrderResponseDTO;
